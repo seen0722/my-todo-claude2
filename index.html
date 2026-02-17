@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日課 — Todo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --cream: #f5f0e8;
+      --paper: #ece6d9;
+      --ink: #2a2520;
+      --ink-light: #6b6259;
+      --ink-faint: #b5ad9f;
+      --vermillion: #c4452d;
+      --vermillion-soft: rgba(196, 69, 45, 0.08);
+      --stroke: rgba(42, 37, 32, 0.1);
+      --shadow-sm: 0 1px 2px rgba(42, 37, 32, 0.06);
+      --shadow-md: 0 4px 16px rgba(42, 37, 32, 0.08);
+      --shadow-lg: 0 12px 40px rgba(42, 37, 32, 0.12);
+      --radius: 2px;
+      --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 60px 20px 100px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 27px,
+          rgba(42, 37, 32, 0.03) 27px,
+          rgba(42, 37, 32, 0.03) 28px
+        );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 30% 0%, rgba(196, 69, 45, 0.04) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown 0.8s ease both;
+    }
+
+    .header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.2rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .header .subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      font-style: italic;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+    }
+
+    .header .rule {
+      width: 40px;
+      height: 1px;
+      background: var(--vermillion);
+      margin: 16px auto 0;
+      opacity: 0.6;
+    }
+
+    /* Input area */
+    .input-area {
+      display: flex;
+      gap: 0;
+      margin-bottom: 32px;
+      background: white;
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: box-shadow var(--transition), border-color var(--transition);
+      animation: fadeDown 0.8s ease 0.1s both;
+    }
+
+    .input-area:focus-within {
+      border-color: rgba(196, 69, 45, 0.3);
+      box-shadow: var(--shadow-md), 0 0 0 3px var(--vermillion-soft);
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 16px 20px;
+      border: none;
+      outline: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.925rem;
+      color: var(--ink);
+      background: transparent;
+      letter-spacing: 0.01em;
+    }
+
+    .input-area input::placeholder {
+      color: var(--ink-faint);
+      font-style: italic;
+    }
+
+    .input-area button {
+      padding: 16px 24px;
+      border: none;
+      background: transparent;
+      color: var(--vermillion);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      border-left: 1px solid var(--stroke);
+    }
+
+    .input-area button:hover {
+      background: var(--vermillion);
+      color: white;
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 24px;
+      animation: fadeDown 0.8s ease 0.2s both;
+    }
+
+    .filters button {
+      padding: 6px 16px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-faint);
+      cursor: pointer;
+      transition: all var(--transition);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: var(--radius);
+      position: relative;
+    }
+
+    .filters button:hover {
+      color: var(--ink-light);
+    }
+
+    .filters button.active {
+      color: var(--vermillion);
+      background: var(--vermillion-soft);
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 0 4px;
+      animation: fadeDown 0.8s ease 0.25s both;
+    }
+
+    .stats .count {
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.04em;
+    }
+
+    .stats .count strong {
+      color: var(--ink-light);
+      font-weight: 500;
+    }
+
+    .stats .clear-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      color: var(--ink-faint);
+      background: none;
+      border: none;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: color var(--transition);
+      padding: 4px 0;
+    }
+
+    .stats .clear-btn:hover {
+      color: var(--vermillion);
+    }
+
+    /* Todo list */
+    .todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      transition: all var(--transition);
+      animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    .todo-item:hover {
+      background: white;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .todo-item.completed .todo-text {
+      color: var(--ink-faint);
+      text-decoration: line-through;
+      text-decoration-color: var(--ink-faint);
+      text-decoration-thickness: 1px;
+    }
+
+    .todo-item.removing {
+      animation: slideOut 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+
+    /* Custom checkbox */
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid var(--ink-faint);
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      position: relative;
+    }
+
+    .checkbox:hover {
+      border-color: var(--vermillion);
+    }
+
+    .checkbox.checked {
+      border-color: var(--vermillion);
+      background: var(--vermillion);
+    }
+
+    .checkbox.checked::after {
+      content: '';
+      width: 6px;
+      height: 10px;
+      border: solid white;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    /* Todo text */
+    .todo-text {
+      flex: 1;
+      font-size: 0.9rem;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+      line-height: 1.5;
+      transition: all var(--transition);
+      cursor: default;
+    }
+
+    /* Delete button */
+    .delete-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: all var(--transition);
+      flex-shrink: 0;
+      font-size: 1rem;
+    }
+
+    .todo-item:hover .delete-btn {
+      color: var(--ink-faint);
+    }
+
+    .delete-btn:hover {
+      color: var(--vermillion) !important;
+      background: var(--vermillion-soft);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      animation: fadeDown 0.5s ease both;
+    }
+
+    .empty-state .icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      opacity: 0.3;
+    }
+
+    .empty-state p {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--ink-faint);
+      letter-spacing: 0.02em;
+    }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes slideOut {
+      to {
+        opacity: 0;
+        transform: translateX(24px);
+        height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        margin-top: -2px;
+        border-color: transparent;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      body { padding: 40px 16px 80px; }
+      .header h1 { font-size: 2.4rem; }
+      .input-area input { padding: 14px 16px; }
+      .input-area button { padding: 14px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>日課</h1>
+      <p class="subtitle">organize your day with intention</p>
+      <div class="rule"></div>
+    </header>
+
+    <div class="input-area">
+      <input type="text" id="todoInput" placeholder="寫下你的待辦事項..." autofocus>
+      <button id="addBtn">記錄</button>
+    </div>
+
+    <div class="filters">
+      <button class="active" data-filter="all">全部</button>
+      <button data-filter="active">待辦</button>
+      <button data-filter="completed">完成</button>
+    </div>
+
+    <div class="stats">
+      <span class="count" id="statsCount"></span>
+      <button class="clear-btn" id="clearCompleted" style="display:none">清除已完成</button>
+    </div>
+
+    <ul class="todo-list" id="todoList"></ul>
+  </div>
+
+  <script>
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const filterBtns = document.querySelectorAll('.filters button');
+    const statsCount = document.getElementById('statsCount');
+    const clearCompletedBtn = document.getElementById('clearCompleted');
+
+    let todos = JSON.parse(localStorage.getItem('todos-nikka') || '[]');
+    let currentFilter = 'all';
+
+    function saveTodos() {
+      localStorage.setItem('todos-nikka', JSON.stringify(todos));
+    }
+
+    function getFilteredTodos() {
+      if (currentFilter === 'active') return todos.filter(t => !t.completed);
+      if (currentFilter === 'completed') return todos.filter(t => t.completed);
+      return todos;
+    }
+
+    function updateStats() {
+      const active = todos.filter(t => !t.completed).length;
+      const completed = todos.filter(t => t.completed).length;
+      statsCount.innerHTML = `<strong>${active}</strong> 項待辦 · ${completed} 項完成`;
+      clearCompletedBtn.style.display = completed > 0 ? 'block' : 'none';
+    }
+
+    function render() {
+      const filtered = getFilteredTodos();
+      todoList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        const messages = {
+          all: '尚無待辦事項，開始記錄吧',
+          active: '所有事項皆已完成',
+          completed: '尚未完成任何事項'
+        };
+        empty.innerHTML = `
+          <div class="icon">〇</div>
+          <p>${messages[currentFilter]}</p>
+        `;
+        todoList.appendChild(empty);
+      } else {
+        filtered.forEach((todo, i) => {
+          const li = document.createElement('li');
+          li.className = `todo-item${todo.completed ? ' completed' : ''}`;
+          li.style.animationDelay = `${i * 0.04}s`;
+
+          const checkbox = document.createElement('div');
+          checkbox.className = `checkbox${todo.completed ? ' checked' : ''}`;
+          checkbox.addEventListener('click', () => toggleTodo(todo.id));
+
+          const text = document.createElement('span');
+          text.className = 'todo-text';
+          text.textContent = todo.text;
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'delete-btn';
+          deleteBtn.innerHTML = '×';
+          deleteBtn.addEventListener('click', () => removeTodo(todo.id, li));
+
+          li.appendChild(checkbox);
+          li.appendChild(text);
+          li.appendChild(deleteBtn);
+          todoList.appendChild(li);
+        });
+      }
+
+      updateStats();
+    }
+
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) return;
+
+      todos.unshift({
+        id: Date.now(),
+        text,
+        completed: false,
+        createdAt: new Date().toISOString()
+      });
+
+      todoInput.value = '';
+      saveTodos();
+      render();
+      todoInput.focus();
+    }
+
+    function toggleTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (todo) {
+        todo.completed = !todo.completed;
+        saveTodos();
+        render();
+      }
+    }
+
+    function removeTodo(id, element) {
+      element.classList.add('removing');
+      setTimeout(() => {
+        todos = todos.filter(t => t.id !== id);
+        saveTodos();
+        render();
+      }, 350);
+    }
+
+    function clearCompleted() {
+      todos = todos.filter(t => !t.completed);
+      saveTodos();
+      render();
+    }
+
+    // Event listeners
+    addBtn.addEventListener('click', addTodo);
+
+    todoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    clearCompletedBtn.addEventListener('click', clearCompleted);
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
